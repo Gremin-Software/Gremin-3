@@ -1,5 +1,7 @@
 use crate::config::PLAYER_JUMP_DURATION;
 
+const INITIAL_LIVES: u32 = 5;
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum Lane {
     Left,
@@ -15,6 +17,7 @@ pub struct Player {
     pub is_sliding: bool,
     pub jump_timer: f32,
     pub is_dead: bool,
+    pub lives: u32,
 }
 
 impl Default for Player {
@@ -25,6 +28,7 @@ impl Default for Player {
             is_sliding: false,
             jump_timer: 0.0,
             is_dead: false,
+            lives: INITIAL_LIVES,
         }
     }
 }
@@ -82,7 +86,24 @@ impl Player {
         }
     }
 
-    pub fn die(&mut self) {
-        self.is_dead = true;
+    pub fn take_damage(&mut self) {
+        if self.lives > 0 {
+            self.lives -= 1;
+        }
+        if self.lives == 0 {
+            self.is_dead = true;
+        }
+    }
+
+    pub fn respawn(&mut self) -> bool {
+        if self.lives == 0 {
+            return false;
+        }
+        self.lane = Lane::Center;
+        self.is_jumping = false;
+        self.is_sliding = false;
+        self.jump_timer = 0.0;
+        self.is_dead = false;
+        true
     }
 }

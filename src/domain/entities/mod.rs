@@ -1,5 +1,7 @@
 mod coin;
 mod coin_test;
+mod debris;
+mod debris_test;
 mod game_state;
 mod game_state_test;
 mod obstacle;
@@ -12,6 +14,7 @@ mod track_segment;
 mod track_segment_test;
 
 pub use coin::Coin;
+pub use debris::Debris;
 pub use game_state::GameState;
 pub use obstacle::{Obstacle, ObstacleHeight, ObstacleType};
 pub use player::{Lane, Player};

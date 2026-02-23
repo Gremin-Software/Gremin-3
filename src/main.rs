@@ -7,9 +7,9 @@ mod config;
 mod domain;
 
 use adapters::primary::bevy_systems::{
-    check_bevy_collisions, despawn_behind_player, process_input, spawn_initial_track,
-    spawn_track_segments, update_camera_follow, update_jump_visual, update_player_position,
-    GameAssets, SpawnState,
+    check_bevy_collisions, despawn_behind_player, process_input, setup_ui, spawn_initial_track,
+    spawn_track_segments, update_camera_follow, update_debris, update_jump_visual,
+    update_player_position, update_ui, GameAssets, SpawnState,
 };
 use adapters::primary::{GameLoopResource, PlayerMarker};
 use adapters::secondary::BevyAudioAdapter;
@@ -22,7 +22,7 @@ fn main() {
         .init_resource::<GameLoopResource>()
         .init_resource::<SpawnState>()
         .insert_resource(BevyAudioAdapter::new())
-        .add_systems(Startup, (setup, spawn_initial_track))
+        .add_systems(Startup, (setup, spawn_initial_track, setup_ui))
         .add_systems(
             Update,
             (
@@ -31,9 +31,11 @@ fn main() {
                 update_player_position,
                 update_jump_visual,
                 check_bevy_collisions,
+                update_debris,
                 spawn_track_segments,
                 despawn_behind_player,
                 update_camera_follow,
+                update_ui,
                 handle_restart,
             )
                 .chain(),
@@ -89,6 +91,10 @@ fn update_game_state(time: Res<Time>, mut game_loop: ResMut<GameLoopResource>) {
     let delta = time.delta_secs();
     game_loop.0.player.update_jump(delta);
     game_loop.0.distance += config::PLAYER_SPEED * delta;
+
+    if game_loop.0.invincibility_timer > 0.0 {
+        game_loop.0.invincibility_timer = (game_loop.0.invincibility_timer - delta).max(0.0);
+    }
 }
 
 fn handle_restart(
@@ -96,11 +102,8 @@ fn handle_restart(
     mut game_loop: ResMut<GameLoopResource>,
     mut spawn_state: ResMut<SpawnState>,
 ) {
-    if keyboard.just_pressed(KeyCode::KeyR) && game_loop.0.player.is_dead {
-        game_loop.0.player = domain::entities::Player::new();
-        game_loop.0.distance = 0.0;
-        game_loop.0.score = domain::services::Score::new();
-        game_loop.0.state = GameLoopState::Playing;
+    if keyboard.just_pressed(KeyCode::KeyR) && game_loop.0.state == GameLoopState::GameOver {
+        game_loop.0.start_game();
         spawn_state.next_spawn_distance = 0.0;
     }
 }

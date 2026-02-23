@@ -10,7 +10,7 @@ mod move_player_test;
 mod spawn_obstacles_test;
 
 pub use handle_collision::{check_all_collisions, handle_collision, CollisionOutcome};
-pub use handle_death::handle_death;
+pub use handle_death::handle_damage;
 pub use move_player::execute_move;
 pub use restart_game::restart_game;
 pub use spawn_obstacles::{spawn_from_pattern, spawn_next_batch};

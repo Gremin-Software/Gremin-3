@@ -5,6 +5,7 @@ use crate::domain::services::{
 };
 use bevy::prelude::*;
 
+use super::debris::spawn_debris_particles;
 use super::{CoinMarker, GameLoopResource, ObstacleMarker};
 
 #[derive(Component)]
@@ -21,35 +22,57 @@ pub struct CoinInstance {
 }
 
 pub fn check_bevy_collisions(
+    mut commands: Commands,
     mut game_loop: ResMut<GameLoopResource>,
-    obstacle_query: Query<&ObstacleInstance, With<ObstacleMarker>>,
+    obstacle_query: Query<(Entity, &ObstacleInstance, &Transform), With<ObstacleMarker>>,
     mut coin_query: Query<(&mut CoinInstance, &mut Visibility), With<CoinMarker>>,
+    mut meshes: ResMut<Assets<Mesh>>,
+    mut materials: ResMut<Assets<StandardMaterial>>,
 ) {
-    let game_loop = &mut game_loop.0;
-
-    if game_loop.player.is_dead {
+    if game_loop.0.player.is_dead || game_loop.0.is_invincible() {
         return;
     }
 
-    let player_distance = game_loop.distance;
-    let player = &game_loop.player;
+    let player_distance = game_loop.0.distance;
+    let player_lane = game_loop.0.player.lane;
+    let is_jumping = game_loop.0.player.is_jumping;
+    let jump_timer = game_loop.0.player.jump_timer;
 
-    for obstacle in obstacle_query.iter() {
+    for (entity, obstacle, transform) in obstacle_query.iter() {
         let collision_domain = crate::domain::entities::Obstacle::new(
             crate::domain::entities::ObstacleType::Jump,
             obstacle.lane,
             obstacle.distance,
         );
 
+        let player_for_collision = crate::domain::entities::Player {
+            lane: player_lane,
+            is_jumping,
+            is_sliding: false,
+            jump_timer,
+            is_dead: false,
+            lives: 0,
+        };
+
         let result = check_collision(
-            player,
+            &player_for_collision,
             &collision_domain,
             player_distance,
             OBSTACLE_COLLISION_THRESHOLD,
         );
 
         if result == CollisionResult::Collision {
-            game_loop.player.is_dead = true;
+            spawn_debris_particles(
+                &mut commands,
+                &mut meshes,
+                &mut materials,
+                transform.translation.x,
+                transform.translation.y,
+                transform.translation.z,
+            );
+
+            commands.entity(entity).despawn();
+            game_loop.0.take_damage();
             return;
         }
     }
@@ -60,12 +83,22 @@ pub fn check_bevy_collisions(
         }
 
         let coin_domain = crate::domain::entities::Coin::new(coin.lane, coin.distance);
-        let result = check_coin_collection(player, &coin_domain, player_distance, 1.5);
+
+        let player_for_coin = crate::domain::entities::Player {
+            lane: player_lane,
+            is_jumping,
+            is_sliding: false,
+            jump_timer,
+            is_dead: false,
+            lives: 0,
+        };
+
+        let result = check_coin_collection(&player_for_coin, &coin_domain, player_distance, 1.5);
 
         if result == CollectionResult::Collected {
             coin.collected = true;
             *visibility = Visibility::Hidden;
-            game_loop.score.add_coin(1);
+            game_loop.0.score.add_coin(1);
         }
     }
 }

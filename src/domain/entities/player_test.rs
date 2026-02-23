@@ -156,8 +156,79 @@ fn should_be_in_air_during_jump() {
 }
 
 #[test]
-fn should_die_when_die_called() {
+fn should_die_when_lives_reach_zero() {
     let mut player = Player::new();
-    player.die();
+    for _ in 0..5 {
+        player.take_damage();
+    }
+    assert!(player.is_dead);
+}
+
+#[test]
+fn should_have_five_lives_when_created() {
+    let player = Player::new();
+    assert_eq!(player.lives, 5);
+}
+
+#[test]
+fn should_lose_a_life_when_take_damage_called() {
+    let mut player = Player::new();
+    player.take_damage();
+    assert_eq!(player.lives, 4);
+}
+
+#[test]
+fn should_not_be_dead_when_has_remaining_lives() {
+    let mut player = Player::new();
+    player.take_damage();
+    assert!(!player.is_dead);
+}
+
+#[test]
+fn should_be_dead_when_lives_reach_zero() {
+    let mut player = Player::new();
+    for _ in 0..5 {
+        player.take_damage();
+    }
+    assert!(player.is_dead);
+    assert_eq!(player.lives, 0);
+}
+
+#[test]
+fn should_not_go_below_zero_lives() {
+    let mut player = Player::new();
+    for _ in 0..10 {
+        player.take_damage();
+    }
+    assert_eq!(player.lives, 0);
+}
+
+#[test]
+fn should_be_able_to_respawn_when_has_lives() {
+    let mut player = Player::new();
+    player.take_damage();
+    player.respawn();
+    assert!(!player.is_dead);
+    assert_eq!(player.lives, 4);
+}
+
+#[test]
+fn should_reset_position_on_respawn() {
+    let mut player = Player::new();
+    player.move_left();
+    player.jump();
+    player.take_damage();
+    player.respawn();
+    assert_eq!(player.lane, Lane::Center);
+    assert!(!player.is_jumping);
+}
+
+#[test]
+fn should_not_respawn_when_no_lives_remaining() {
+    let mut player = Player::new();
+    for _ in 0..5 {
+        player.take_damage();
+    }
+    assert!(!player.respawn());
     assert!(player.is_dead);
 }

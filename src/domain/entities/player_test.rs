@@ -109,3 +109,55 @@ fn should_not_be_sliding_when_stand_called() {
     player.stand();
     assert!(!player.is_sliding);
 }
+
+#[test]
+fn should_have_zero_jump_timer_when_created() {
+    let player = Player::new();
+    assert_eq!(player.jump_timer, 0.0);
+}
+
+#[test]
+fn should_not_be_dead_when_created() {
+    let player = Player::new();
+    assert!(!player.is_dead);
+}
+
+#[test]
+fn should_start_jump_timer_when_jump_called() {
+    let mut player = Player::new();
+    player.jump();
+    assert!(player.jump_timer > 0.0);
+}
+
+#[test]
+fn should_decrement_jump_timer_on_update() {
+    let mut player = Player::new();
+    player.jump();
+    let initial_timer = player.jump_timer;
+    player.update_jump(0.1);
+    assert!(player.jump_timer < initial_timer);
+}
+
+#[test]
+fn should_land_when_jump_timer_reaches_zero() {
+    let mut player = Player::new();
+    player.jump();
+    player.update_jump(player.jump_timer + 0.1);
+    assert!(!player.is_jumping);
+    assert_eq!(player.jump_timer, 0.0);
+}
+
+#[test]
+fn should_be_in_air_during_jump() {
+    let mut player = Player::new();
+    player.jump();
+    player.update_jump(0.1);
+    assert!(player.is_jumping);
+}
+
+#[test]
+fn should_die_when_die_called() {
+    let mut player = Player::new();
+    player.die();
+    assert!(player.is_dead);
+}

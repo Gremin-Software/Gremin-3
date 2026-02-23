@@ -1,4 +1,5 @@
-/// Represents the three lanes in the game.
+use crate::config::PLAYER_JUMP_DURATION;
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum Lane {
     Left,
@@ -7,22 +8,33 @@ pub enum Lane {
     Right,
 }
 
-/// Represents the player character in the game.
-#[derive(Debug, Clone, PartialEq, Eq, Default)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct Player {
     pub lane: Lane,
     pub is_jumping: bool,
     pub is_sliding: bool,
+    pub jump_timer: f32,
+    pub is_dead: bool,
+}
+
+impl Default for Player {
+    fn default() -> Self {
+        Self {
+            lane: Lane::Center,
+            is_jumping: false,
+            is_sliding: false,
+            jump_timer: 0.0,
+            is_dead: false,
+        }
+    }
 }
 
 impl Player {
-    /// Creates a new player in the center lane, not jumping or sliding.
     #[must_use]
     pub fn new() -> Self {
         Self::default()
     }
 
-    /// Moves the player to the left lane if possible.
     pub fn move_left(&mut self) {
         self.lane = match self.lane {
             Lane::Left => Lane::Left,
@@ -31,7 +43,6 @@ impl Player {
         };
     }
 
-    /// Moves the player to the right lane if possible.
     pub fn move_right(&mut self) {
         self.lane = match self.lane {
             Lane::Left => Lane::Center,
@@ -40,25 +51,38 @@ impl Player {
         };
     }
 
-    /// Makes the player jump. Cancels sliding if active.
     pub fn jump(&mut self) {
-        self.is_jumping = true;
-        self.is_sliding = false;
+        if !self.is_jumping {
+            self.is_jumping = true;
+            self.is_sliding = false;
+            self.jump_timer = PLAYER_JUMP_DURATION;
+        }
     }
 
-    /// Makes the player slide. Cancels jumping if active.
     pub fn slide(&mut self) {
         self.is_sliding = true;
         self.is_jumping = false;
     }
 
-    /// Makes the player land from a jump.
     pub fn land(&mut self) {
         self.is_jumping = false;
+        self.jump_timer = 0.0;
     }
 
-    /// Makes the player stand up from a slide.
     pub fn stand(&mut self) {
         self.is_sliding = false;
+    }
+
+    pub fn update_jump(&mut self, delta_time: f32) {
+        if self.is_jumping {
+            self.jump_timer = (self.jump_timer - delta_time).max(0.0);
+            if self.jump_timer <= 0.0 {
+                self.land();
+            }
+        }
+    }
+
+    pub fn die(&mut self) {
+        self.is_dead = true;
     }
 }
